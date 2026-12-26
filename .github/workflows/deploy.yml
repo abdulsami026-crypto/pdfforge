@@ -1,0 +1,39 @@
+name: Deploy PDFForge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --omit=optional --no-audit --no-fund
+      - run: npm run build
+      - name: Validate application
+        run: |
+          node --check build.cjs
+          node --check sw.js
+          node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('dist/index.html','utf8'); for(const match of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)) new vm.Script(match[1]); for(const asset of JSON.parse(fs.readFileSync('dist/precache.json','utf8'))) if(!fs.existsSync('dist/'+asset)) throw Error('Missing '+asset)"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment
