@@ -1,0 +1,17 @@
+const fs = require('node:fs');
+const path = require('node:path');
+const site = 'dist';
+fs.rmSync(site,{recursive:true,force:true});
+fs.mkdirSync(path.join(site,'vendor'),{recursive:true});
+for (const file of ['index.html','sw.js']) fs.copyFileSync(file,path.join(site,file));
+for (const [src,dst] of [['pdf-lib/dist/pdf-lib.min.js','pdf-lib.min.js'],['pdfjs-dist/build/pdf.min.js','pdf.min.js'],['pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js'],['jszip/dist/jszip.min.js','jszip.min.js']]) fs.copyFileSync(require.resolve(src),path.join(site,'vendor',dst));
+const pdfjsRoot=path.dirname(require.resolve('pdfjs-dist/package.json'));
+for (const dir of ['cmaps','standard_fonts']) fs.cpSync(path.join(pdfjsRoot,dir),path.join(site,'vendor',dir),{recursive:true});
+for (const pkg of ['pdf-lib','pdfjs-dist','jszip']) {
+ const root=path.dirname(require.resolve(pkg+'/package.json'));
+ for(const file of fs.readdirSync(root).filter(f=>/^licen[cs]e(?:\.|$)/i.test(f))) fs.copyFileSync(path.join(root,file),path.join(site,'vendor',pkg+'-'+file));
+}
+function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(path.join(dir,e.name)):[path.join(dir,e.name)]);}
+const manifest=['./',...files(site).filter(f=>!f.endsWith('/sw.js')).map(f=>'./'+path.relative(site,f).split(path.sep).join('/'))];
+fs.writeFileSync(path.join(site,'precache.json'),JSON.stringify(manifest));
+console.log('Prepared',manifest.length,'offline assets.');
