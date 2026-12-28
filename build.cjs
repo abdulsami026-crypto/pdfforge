@@ -3,7 +3,7 @@ const path = require('node:path');
 const site = 'dist';
 fs.rmSync(site,{recursive:true,force:true});
 fs.mkdirSync(path.join(site,'vendor'),{recursive:true});
-for (const file of ['index.html','sw.js','sitemap.xml']) fs.copyFileSync(file,path.join(site,file));
+for (const file of ['index.html','sw.js','sitemap.xml','robots.txt']) fs.copyFileSync(file,path.join(site,file));
 for (const [src,dst] of [['pdf-lib/dist/pdf-lib.min.js','pdf-lib.min.js'],['pdfjs-dist/build/pdf.min.js','pdf.min.js'],['pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js'],['jszip/dist/jszip.min.js','jszip.min.js']]) fs.copyFileSync(require.resolve(src),path.join(site,'vendor',dst));
 const pdfjsRoot=path.dirname(require.resolve('pdfjs-dist/package.json'));
 for (const dir of ['cmaps','standard_fonts']) fs.cpSync(path.join(pdfjsRoot,dir),path.join(site,'vendor',dir),{recursive:true});
