@@ -1,5 +1,5 @@
 const CACHE_PREFIX='pdfforge-offline-';
-const CACHE=CACHE_PREFIX+'20261226-1';
+const CACHE=CACHE_PREFIX+'20261229-1';
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const response=await fetch('./precache.json',{cache:'no-store'});
  if(!response.ok) throw new Error('Offline manifest unavailable');

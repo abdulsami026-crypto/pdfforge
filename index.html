@@ -10,7 +10,9 @@ $('run').onclick=async()=>{const run=$('run');run.disabled=true;busy=true;progre
 
 <script>
 (()=> {
- const id='G-9JL7Y7WT49', key='pdfforge.analytics.v1', canonical='https://pdfforge.pixelforgestudio.space/';
+ const id=location.hostname === 'pdfforge.pixelforgestudio.space' ? 'G-DPWJJVHP1S' : location.hostname === 'abdulsami026-crypto.github.io' ? 'G-9JL7Y7WT49' : null;
+ if(!id || location.protocol!=='https:') return;
+ const key='pdfforge.analytics.v1', canonical=location.origin + (location.hostname === 'abdulsami026-crypto.github.io' ? '/pdfforge/' : '/');
  const notice=document.getElementById('consent-notice'), dialog=document.getElementById('privacy-dialog'), state=document.getElementById('privacy-state');
  let choice=null,started=false;
  try{choice=localStorage.getItem(key)}catch{}
