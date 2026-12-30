@@ -4,7 +4,16 @@ const site = 'dist';
 fs.rmSync(site,{recursive:true,force:true});
 fs.mkdirSync(path.join(site,'vendor'),{recursive:true});
 for (const file of ['index.html','sw.js','sitemap.xml','robots.txt']) fs.copyFileSync(file,path.join(site,file));
-fs.cpSync('watermark-pdf',path.join(site,'watermark-pdf'),{recursive:true});
+// Publish every canonical PDFForge guide listed in the sitemap.
+// Copy each guide's HTML only; never copy arbitrary directories or private files.
+const sitemap = fs.readFileSync('sitemap.xml','utf8');
+for (const match of sitemap.matchAll(/<loc>https:\/\/pdfforge\.pixelforgestudio\.space\/([a-z0-9-]+)\/<\/loc>/g)) {
+ const slug = match[1];
+ const guide = path.join(slug,'index.html');
+ if (!fs.existsSync(guide)) throw new Error('Missing guide listed in sitemap: '+guide);
+ fs.mkdirSync(path.join(site,slug),{recursive:true});
+ fs.copyFileSync(guide,path.join(site,guide));
+}
 for (const [src,dst] of [['pdf-lib/dist/pdf-lib.min.js','pdf-lib.min.js'],['pdfjs-dist/build/pdf.min.js','pdf.min.js'],['pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js'],['jszip/dist/jszip.min.js','jszip.min.js']]) fs.copyFileSync(require.resolve(src),path.join(site,'vendor',dst));
 const pdfjsRoot=path.dirname(require.resolve('pdfjs-dist/package.json'));
 for (const dir of ['cmaps','standard_fonts']) fs.cpSync(path.join(pdfjsRoot,dir),path.join(site,'vendor',dir),{recursive:true});
