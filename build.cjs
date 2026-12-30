@@ -4,6 +4,7 @@ const site = 'dist';
 fs.rmSync(site,{recursive:true,force:true});
 fs.mkdirSync(path.join(site,'vendor'),{recursive:true});
 for (const file of ['index.html','sw.js','sitemap.xml','robots.txt']) fs.copyFileSync(file,path.join(site,file));
+fs.cpSync('watermark-pdf',path.join(site,'watermark-pdf'),{recursive:true});
 for (const [src,dst] of [['pdf-lib/dist/pdf-lib.min.js','pdf-lib.min.js'],['pdfjs-dist/build/pdf.min.js','pdf.min.js'],['pdfjs-dist/build/pdf.worker.min.js','pdf.worker.min.js'],['jszip/dist/jszip.min.js','jszip.min.js']]) fs.copyFileSync(require.resolve(src),path.join(site,'vendor',dst));
 const pdfjsRoot=path.dirname(require.resolve('pdfjs-dist/package.json'));
 for (const dir of ['cmaps','standard_fonts']) fs.cpSync(path.join(pdfjsRoot,dir),path.join(site,'vendor',dir),{recursive:true});
@@ -16,8 +17,8 @@ const crypto=require('node:crypto');
 const hash=crypto.createHash('sha256');
 for(const file of files(site).sort()) {hash.update(file);hash.update(fs.readFileSync(file));}
 const sw=path.join(site,'sw.js');
-fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace("20261226-1",hash.digest('hex').slice(0,16)));
-const manifest=['./',...files(site).filter(f=>!f.endsWith('/sw.js')).map(f=>'./'+path.relative(site,f).split(path.sep).join('/'))];
+fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace(/const CACHE=CACHE_PREFIX\+'[^']+';/, "const CACHE=CACHE_PREFIX+'"+hash.digest('hex').slice(0,16)+"';"));
+const manifest=['./',...files(site).filter(f=>!f.endsWith('/sw.js')).map(f=>'./'+path.relative(site,f).split(path.sep).join('/').replace(/\/index\.html$/, '/'))];
 fs.writeFileSync(path.join(site,'precache.json'),JSON.stringify(manifest));
 console.log('Prepared',manifest.length,'offline assets.');
 
