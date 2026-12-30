@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from html.parser import HTMLParser
 import subprocess
 import time
 from urllib.parse import urlsplit, unquote
@@ -83,8 +84,30 @@ def wait_deployed():
         time.sleep(10)
     raise SystemExit("No successful Cloudflare deployment check before timeout; nothing submitted.")
 
-def verify_live(expected):
-    """Check custom-domain ownership and the deployed sitemap before notification."""
+class CanonicalPage(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.canonical = None
+        self.noindex = False
+
+    def handle_starttag(self, tag, attrs):
+        values = {k.lower(): (v or "") for k, v in attrs}
+        if tag == "link" and "canonical" in values.get("rel", "").lower().split():
+            self.canonical = values.get("href")
+        if tag == "meta" and values.get("name", "").lower() in {"robots", "bingbot"}:
+            self.noindex |= "noindex" in values.get("content", "").lower().replace(",", " ").split()
+
+def page_is_live(url, headers):
+    with urlopen(Request(url, headers=headers), timeout=15) as response:
+        if response.status != 200 or response.geturl() != url:
+            return False
+        parser = CanonicalPage()
+        parser.feed(response.read(256 * 1024).decode("utf-8", errors="replace"))
+        return parser.canonical == url and not parser.noindex
+
+def verify_live(expected, pending):
+    """Check ownership, sitemap, and each current submission URL's live canonical."""
+
     key = Path(KEY_FILE).read_text(encoding="utf-8").strip()
     if key != KEY_FILE.removesuffix(".txt"):
         raise SystemExit("IndexNow key file doesn't match its filename.")
@@ -98,7 +121,10 @@ def verify_live(expected):
                 live = sitemap_urls(response.read())
                 sitemap_host = urlsplit(response.geturl()).netloc
             if key_host == HOST and sitemap_host == HOST and public_key == key and live == expected:
-                return key
+                missing = [url for url in pending if url in expected and not page_is_live(url, headers)]
+                if not missing:
+                    return key
+                print("Waiting for correct live canonical: " + ", ".join(missing), flush=True)
             print(f"Verification attempt {attempt + 1}: key match={public_key == key}, sitemap match={live == expected}, correct hosts={key_host == HOST and sitemap_host == HOST}", flush=True)
         except (URLError, ET.ParseError, UnicodeDecodeError) as exc:
             print(f"Verification attempt {attempt + 1}: {type(exc).__name__}: {exc}", flush=True)
@@ -147,7 +173,7 @@ def main():
     if os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise SystemExit("Submission is restricted to the production main branch.")
     wait_deployed()
-    key = verify_live(new)
+    key = verify_live(new, urls)
     submit(urls, key)
 
 if __name__ == "__main__":
