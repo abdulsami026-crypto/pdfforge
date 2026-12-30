@@ -20,3 +20,6 @@ fs.writeFileSync(sw,fs.readFileSync(sw,'utf8').replace("20261226-1",hash.digest(
 const manifest=['./',...files(site).filter(f=>!f.endsWith('/sw.js')).map(f=>'./'+path.relative(site,f).split(path.sep).join('/'))];
 fs.writeFileSync(path.join(site,'precache.json'),JSON.stringify(manifest));
 console.log('Prepared',manifest.length,'offline assets.');
+
+// Publish IndexNow ownership proof without adding it to the offline cache.
+fs.copyFileSync('0961ca2b7b2231e8414c3c4ca7d66925.txt',path.join(site,'0961ca2b7b2231e8414c3c4ca7d66925.txt'));
