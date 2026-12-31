@@ -33,3 +33,6 @@ console.log('Prepared',manifest.length,'offline assets.');
 
 // Publish IndexNow ownership proof without adding it to the offline cache.
 fs.copyFileSync('0961ca2b7b2231e8414c3c4ca7d66925.txt',path.join(site,'0961ca2b7b2231e8414c3c4ca7d66925.txt'));
+
+// An unknown URL must return 404 on Cloudflare Pages, not the SPA homepage.
+fs.writeFileSync(path.join(site,'404.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Page not found | PDFForge</title></head><body style="font-family:system-ui;max-width:38rem;margin:4rem auto;padding:1rem"><h1>Page not found</h1><p>This address is not a PDFForge tool or guide.</p><p><a href="https://pdfforge.pixelforgestudio.space/">Back to PDFForge</a></p></body></html>');
