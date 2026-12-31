@@ -25,9 +25,29 @@ jobs:
           node --check build.cjs
           node --check sw.js
           node -e "const fs=require('fs'); const vm=require('vm'); const html=fs.readFileSync('dist/index.html','utf8'); for(const match of html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)) new vm.Script(match[1]); for(const asset of JSON.parse(fs.readFileSync('dist/precache.json','utf8'))) if(!fs.existsSync('dist/'+asset)) throw Error('Missing '+asset)"
+      - name: Generate legacy GitHub Pages redirects
+        run: |
+          python3 - <<'PY'
+          import pathlib, xml.etree.ElementTree as ET, urllib.parse, html
+          root = pathlib.Path('legacy-pages')
+          for loc in ET.parse('sitemap.xml').findall('.//{*}loc'):
+              target = loc.text.strip()
+              url = urllib.parse.urlsplit(target)
+              if url.scheme != 'https' or url.netloc != 'pdfforge.pixelforgestudio.space':
+                  raise ValueError(target)
+              parts = [p for p in url.path.split('/') if p]
+              if any(p in ('.', '..') for p in parts):
+                  raise ValueError(target)
+              dest = root.joinpath(*parts, 'index.html')
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              link = html.escape(target, quote=True)
+              dest.write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PDFForge has moved</title><link rel="canonical" href="{link}"><meta http-equiv="refresh" content="0;url={link}"></head><body><p>PDFForge has moved to its official domain. <a href="{link}">Continue to PDFForge</a>.</p></body></html>', encoding='utf-8')
+          # Retire only the old GitHub Pages offline cache, not Cloudflare's.
+          (root / 'sw.js').write_text("self.addEventListener('install', e => e.waitUntil(self.skipWaiting())); self.addEventListener('activate', e => e.waitUntil((async () => { for (const key of await caches.keys()) if (key.startsWith('pdfforge-offline-')) await caches.delete(key); await self.registration.unregister(); })()));", encoding='utf-8')
+          PY
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: legacy-pages
   deploy:
     needs: build
     runs-on: ubuntu-latest
